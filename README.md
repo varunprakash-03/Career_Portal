@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Career Mentorship Platform
+
+A web platform for discovering colleges and managing career mentorship in India. Built with Next.js 16, React 19, Tailwind CSS v4, and Prisma (PostgreSQL).
+
+## Features
+
+- **College Directory** — Browse colleges filtered by state, stream, type, fees, and rankings (NIRF, NAAC, etc.)
+- **Applicant Management** — Track student applicants with CSV export
+- **Admin Dashboard** — Full CRUD interface for managing colleges and applicants
+- **India-focused** — Covers 20 states, multiple college types (Engineering, Medical, Law, Management, etc.)
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16.2.1 (App Router) |
+| UI | React 19.2.4 |
+| Styling | Tailwind CSS v4 |
+| Language | TypeScript |
+| ORM | Prisma |
+| Database | PostgreSQL |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- PostgreSQL database
+
+### Installation
 
 ```bash
+# Install dependencies
+npm install
+
+# Set up environment variables
+cp .env.example .env
+# Edit .env and set DATABASE_URL
+
+# Run database migrations
+npx prisma migrate dev
+
+# Start the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+career_mentorship/
+├── app/
+│   ├── layout.tsx        # Root layout
+│   ├── page.tsx          # Home page
+│   ├── globals.css       # Global styles
+│   └── admin/
+│       └── page.jsx      # Admin dashboard
+├── prisma/
+│   └── schema.prisma     # Database schema
+├── prisma.config.ts      # Prisma configuration
+└── public/               # Static assets
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run dev      # Start development server
+npm run build    # Build for production
+npm run start    # Start production server
+npm run lint     # Run ESLint
+```
 
-## Deploy on Vercel
+## Admin Dashboard
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The admin panel is available at `/admin` and provides:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- College listing with search, filters, and pagination
+- Add / edit / delete colleges with streams, fees, rankings, amenities, and gallery images
+- Applicant tracking with CSV export
+- Publish / draft status and featured toggles
