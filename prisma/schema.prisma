@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../app/generated/prisma"
@@ -10,4 +8,96 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ─────────────────────────────────────────
+// COLLEGE  (thin row — all data lives in ColCell)
+// ─────────────────────────────────────────
+
+model College {
+  id           Int           @id @default(autoincrement())
+  rowOrder     Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  cells        ColCell[]
+  applications Application[]
+}
+
+// ─────────────────────────────────────────
+// COLUMN DEFINITION  (dynamic schema)
+// ─────────────────────────────────────────
+
+model ColColumn {
+  id        Int       @id @default(autoincrement())
+  name      String
+  // "text"|"number"|"date"|"select"|"multi_select"|"status"|"boolean"|"image"|"gallery"|"logo"|"file"|"url"
+  type      String
+  // { choices: [{ id, label, color }] } for select / multi_select / status
+  options   Json?
+  order     Int       @default(0)
+  width     Int       @default(200)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  cells     ColCell[]
+}
+
+// ─────────────────────────────────────────
+// CELL VALUE  (EAV — one row per college×column)
+// ─────────────────────────────────────────
+
+model ColCell {
+  id        Int       @id @default(autoincrement())
+  collegeId Int
+  columnId  Int
+  value     Json?
+
+  college   College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  column    ColColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  @@unique([collegeId, columnId])
+  @@index([collegeId])
+  @@index([columnId])
+}
+
+// ─────────────────────────────────────────
+// ADMIN USER
+// ─────────────────────────────────────────
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────
+// APPLICATION / LEAD
+// ─────────────────────────────────────────
+
+model Application {
+  id           Int      @id @default(autoincrement())
+
+  // Student info
+  name         String
+  phone        String
+  email        String
+  city         String
+  percentage   Float
+
+  // Interest
+  course       String
+  stream       String
+  collegeName  String          // denormalised name for display / CSV export
+  college      College?        @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  collegeId    Int?
+
+  // Workflow
+  exported     Boolean  @default(false)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
