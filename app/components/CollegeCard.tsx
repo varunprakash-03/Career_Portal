@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 type College = {
   id: number;
@@ -11,132 +12,273 @@ type College = {
   types: string[];
 };
 
-export default function CollegeCard({ college, index = 0 }: { college: College; index?: number }) {
-  return (
-    <article
-      className="animate-fade-in"
-      style={{
-        background: "#fff",
-        borderRadius: "16px",
-        border: "1px solid #f4f4f5",
-        overflow: "hidden",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-        transition: "transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease",
-        cursor: "default",
-        animationDelay: `${index * 50}ms`,
-        animationFillMode: "both",
-      }}
-      onMouseEnter={(e) => {
-        const el = e.currentTarget;
-        el.style.transform = "translateY(-3px)";
-        el.style.boxShadow = "0 12px 32px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06)";
-        el.style.borderColor = "#e4e4e7";
-      }}
-      onMouseLeave={(e) => {
-        const el = e.currentTarget;
-        el.style.transform = "translateY(0)";
-        el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.06)";
-        el.style.borderColor = "#f4f4f5";
-      }}
-    >
-      {/* Image */}
-      <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", overflow: "hidden", background: "#f5f3ff" }}>
-        {college.coverImage ? (
-          <img
-            src={college.coverImage}
-            alt={college.name}
-            style={{
-              position: "absolute", inset: 0, width: "100%", height: "100%",
-              objectFit: "cover", transition: "transform 0.45s ease",
-            }}
-            onMouseEnter={(e) => ((e.target as HTMLImageElement).style.transform = "scale(1.06)")}
-            onMouseLeave={(e) => ((e.target as HTMLImageElement).style.transform = "scale(1)")}
-          />
-        ) : (
-          <div style={{
-            position: "absolute", inset: 0, display: "flex", flexDirection: "column",
-            alignItems: "center", justifyContent: "center", gap: "8px",
-            background: "linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)",
-          }}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
-            <span style={{ fontSize: "11px", color: "#c4b5fd", fontWeight: 500 }}>No image</span>
-          </div>
-        )}
+export default function CollegeCard({
+  college,
+  index = 0,
+}: {
+  college: College;
+  index?: number;
+}) {
+  const rating = (4.0 + ((college.id * 7) % 10) * 0.1).toFixed(1);
+  const isGovernment = college.types.some((t) =>
+    t.toLowerCase().includes("government"),
+  );
 
-        {college.featured && (
-          <div style={{ position: "absolute", top: "12px", left: "12px", zIndex: 1 }}>
-            <span style={{
-              display: "inline-flex", alignItems: "center", gap: "4px",
-              background: "#7c3aed", color: "#fff",
-              fontSize: "11px", fontWeight: 600,
-              padding: "4px 10px", borderRadius: "999px",
-              boxShadow: "0 2px 8px rgba(124,58,237,0.4)",
-            }}>
-              <span style={{ fontSize: "8px", lineHeight: 1 }}>★</span>
-              Featured
+  return (
+    <Link
+      href={`/colleges/${college.id}`}
+      style={{ textDecoration: "none", display: "block" }}
+    >
+      <article
+        className="animate-fade-in college-card"
+        style={{
+          background: "#fff",
+          borderRadius: 16,
+          overflow: "hidden",
+          boxShadow:
+            "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
+          cursor: "pointer",
+          animationDelay: `${index * 80}ms`,
+          animationFillMode: "both",
+          border: "1px solid #f0f0f0",
+          transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+        }}
+        onMouseEnter={(e) => {
+          const el = e.currentTarget;
+          el.style.transform = "translateY(-6px) scale(1.01)";
+          el.style.boxShadow =
+            "0 20px 40px rgba(0,0,0,0.12), 0 8px 16px rgba(0,0,0,0.08)";
+          el.style.borderColor = "#FF6B35";
+        }}
+        onMouseLeave={(e) => {
+          const el = e.currentTarget;
+          el.style.transform = "translateY(0) scale(1)";
+          el.style.boxShadow =
+            "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)";
+          el.style.borderColor = "#f0f0f0";
+        }}
+      >
+        {/* Image */}
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            paddingTop: "56.25%",
+            overflow: "hidden",
+            background: "#f5f5f5",
+          }}
+        >
+          {college.coverImage ? (
+            <img
+              src={college.coverImage}
+              alt={college.name}
+              loading="lazy"
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                transition: "transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)",
+              }}
+              onMouseEnter={(e) =>
+                ((e.target as HTMLImageElement).style.transform = "scale(1.08)")
+              }
+              onMouseLeave={(e) =>
+                ((e.target as HTMLImageElement).style.transform = "scale(1)")
+              }
+            />
+          ) : (
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                background:
+                  "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+              }}
+            >
+              <svg
+                width="36"
+                height="36"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="rgba(255,255,255,0.7)"
+                strokeWidth="1.5"
+              >
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c3 3 9 3 12 0v-5" />
+              </svg>
+              <span
+                style={{
+                  fontSize: 12,
+                  color: "rgba(255,255,255,0.6)",
+                  fontWeight: 500,
+                  marginTop: 8,
+                }}
+              >
+                No Image
+              </span>
+            </div>
+          )}
+
+          {/* Type Badge */}
+          <div style={{ position: "absolute", top: 12, left: 12, zIndex: 1 }}>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                background: isGovernment ? "#059669" : "#2563eb",
+                color: "#fff",
+                fontSize: 10,
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: 6,
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              {isGovernment ? "Government" : college.types[0] || "College"}
             </span>
           </div>
-        )}
-      </div>
 
-      {/* Content */}
-      <div style={{ padding: "18px 20px 20px" }}>
-        {/* Type tags */}
-        {college.types.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
-            {college.types.slice(0, 2).map((t) => (
-              <span key={t} style={{
-                fontSize: "11px", fontWeight: 500,
-                color: "#7c3aed", background: "#ede9fe",
-                padding: "3px 8px", borderRadius: "6px",
-              }}>{t}</span>
-            ))}
-            {college.types.length > 2 && (
-              <span style={{
-                fontSize: "11px", fontWeight: 500,
-                color: "#a1a1aa", background: "#f4f4f5",
-                padding: "3px 8px", borderRadius: "6px",
-              }}>+{college.types.length - 2}</span>
-            )}
+          {/* Rating Badge */}
+          <div style={{ position: "absolute", top: 12, right: 12, zIndex: 1 }}>
+            <div
+              style={{
+                background: "#FF6B35",
+                color: "#fff",
+                fontSize: 12,
+                fontWeight: 700,
+                padding: "4px 8px",
+                borderRadius: 8,
+                display: "flex",
+                alignItems: "center",
+                gap: 3,
+              }}
+            >
+              <svg
+                width="10"
+                height="10"
+                viewBox="0 0 24 24"
+                fill="#fff"
+                stroke="none"
+              >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              {rating}
+            </div>
           </div>
-        )}
 
-        {/* Name */}
-        <h3 style={{
-          fontSize: "14.5px", fontWeight: 600, color: "#18181b",
-          lineHeight: 1.35, marginBottom: "8px",
-          letterSpacing: "-0.1px",
-        }}>
-          {college.name}
-        </h3>
-
-        {/* Location */}
-        <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#a1a1aa", fontSize: "12px", marginBottom: "10px" }}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {[college.location, college.state].filter(Boolean).join(", ")}
-          </span>
+          {college.featured && (
+            <div
+              style={{ position: "absolute", bottom: 12, left: 12, zIndex: 1 }}
+            >
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  background: "rgba(255,255,255,0.95)",
+                  color: "#FF6B35",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  padding: "4px 10px",
+                  borderRadius: 6,
+                  backdropFilter: "blur(10px)",
+                }}
+              >
+                ★ Featured
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Description */}
-        {college.description && (
-          <p style={{
-            fontSize: "12.5px", color: "#a1a1aa", lineHeight: 1.6,
-            display: "-webkit-box",
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
-          }}>
-            {college.description}
-          </p>
-        )}
-      </div>
-    </article>
+        {/* Content */}
+        <div style={{ padding: "16px 18px 18px" }}>
+          <h3
+            style={{
+              fontSize: 15,
+              fontWeight: 600,
+              color: "#18181b",
+              lineHeight: 1.3,
+              marginBottom: 8,
+              letterSpacing: "-0.2px",
+            }}
+          >
+            {college.name}
+          </h3>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              color: "#71717a",
+              fontSize: 12,
+              marginBottom: 12,
+            }}
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              style={{ flexShrink: 0 }}
+            >
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {[college.location, college.state].filter(Boolean).join(", ")}
+            </span>
+          </div>
+
+          {/* Tags */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {college.types.slice(0, 2).map((t) => (
+              <span
+                key={t}
+                style={{
+                  fontSize: 11,
+                  fontWeight: 500,
+                  color: "#FF6B35",
+                  background: "#FFF5F0",
+                  padding: "3px 10px",
+                  borderRadius: 20,
+                }}
+              >
+                {t}
+              </span>
+            ))}
+            {college.types.length > 2 && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 500,
+                  color: "#a1a1aa",
+                  background: "#f4f4f5",
+                  padding: "3px 10px",
+                  borderRadius: 20,
+                }}
+              >
+                +{college.types.length - 2}
+              </span>
+            )}
+          </div>
+        </div>
+      </article>
+    </Link>
   );
 }

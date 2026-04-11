@@ -1,49 +1,202 @@
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-white">
-      {/* Nav */}
-      <div className="h-14 border-b border-zinc-100" />
+    <div style={{ minHeight: "100vh", background: "#0B0B1A" }}>
+      {/* Nav skeleton */}
+      <div style={{ height: 64, background: "transparent" }} />
 
-      {/* Hero */}
-      <div className="pt-16 pb-20 text-center">
-        <div className="max-w-2xl mx-auto px-5 sm:px-8">
-          <div className="skeleton h-6 w-52 mx-auto rounded-full mb-8" />
-          <div className="skeleton h-11 w-72 mx-auto rounded-xl mb-3" />
-          <div className="skeleton h-11 w-56 mx-auto rounded-xl mb-6" />
-          <div className="skeleton h-4 w-64 mx-auto rounded-md mb-2" />
-          <div className="skeleton h-4 w-48 mx-auto rounded-md mb-12" />
-          <div className="flex items-center justify-center gap-10 sm:gap-16">
-            {[14, 12, 10].map((w, i) => (
-              <div key={i} className="flex flex-col items-center gap-2">
-                <div className="skeleton h-8 rounded-lg" style={{ width: `${w * 4}px` }} />
-                <div className="skeleton h-3 w-10 rounded-md" />
+      {/* Hero skeleton */}
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          padding: "120px 24px 80px",
+        }}
+      >
+        <div style={{ maxWidth: 1280, margin: "0 auto", width: "100%" }}>
+          {/* Badge */}
+          <div
+            className="skeleton"
+            style={{
+              width: 260,
+              height: 32,
+              borderRadius: 999,
+              marginBottom: 32,
+              background: "rgba(255,255,255,0.05)",
+            }}
+          />
+          {/* Heading */}
+          <div
+            className="skeleton"
+            style={{
+              width: "60%",
+              maxWidth: 500,
+              height: 48,
+              borderRadius: 12,
+              marginBottom: 16,
+              background: "rgba(255,255,255,0.05)",
+            }}
+          />
+          <div
+            className="skeleton"
+            style={{
+              width: "50%",
+              maxWidth: 400,
+              height: 48,
+              borderRadius: 12,
+              marginBottom: 24,
+              background: "rgba(255,255,255,0.05)",
+            }}
+          />
+          {/* Description */}
+          <div
+            className="skeleton"
+            style={{
+              width: "40%",
+              maxWidth: 360,
+              height: 16,
+              borderRadius: 8,
+              marginBottom: 8,
+              background: "rgba(255,255,255,0.05)",
+            }}
+          />
+          <div
+            className="skeleton"
+            style={{
+              width: "35%",
+              maxWidth: 300,
+              height: 16,
+              borderRadius: 8,
+              marginBottom: 40,
+              background: "rgba(255,255,255,0.05)",
+            }}
+          />
+          {/* CTAs */}
+          <div style={{ display: "flex", gap: 16, marginBottom: 56 }}>
+            <div
+              className="skeleton"
+              style={{
+                width: 200,
+                height: 48,
+                borderRadius: 999,
+                background: "rgba(255,107,53,0.15)",
+              }}
+            />
+            <div
+              className="skeleton"
+              style={{
+                width: 160,
+                height: 48,
+                borderRadius: 999,
+                background: "rgba(255,255,255,0.05)",
+              }}
+            />
+          </div>
+          {/* Stats */}
+          <div style={{ display: "flex", gap: 48 }}>
+            {[80, 60, 60].map((w, i) => (
+              <div key={i}>
+                <div
+                  className="skeleton"
+                  style={{
+                    width: w,
+                    height: 32,
+                    borderRadius: 8,
+                    marginBottom: 8,
+                    background: "rgba(255,255,255,0.05)",
+                  }}
+                />
+                <div
+                  className="skeleton"
+                  style={{
+                    width: w + 20,
+                    height: 12,
+                    borderRadius: 6,
+                    background: "rgba(255,255,255,0.03)",
+                  }}
+                />
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Grid */}
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 pb-24">
-        <div className="skeleton h-4 w-28 rounded-md mb-7" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="rounded-2xl overflow-hidden border border-zinc-100" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-              <div className="skeleton w-full" style={{ paddingTop: "56.25%" }} />
-              <div className="p-5 space-y-3">
-                <div className="flex gap-1.5">
-                  <div className="skeleton h-5 w-20 rounded-md" />
-                  <div className="skeleton h-5 w-16 rounded-md" />
-                </div>
-                <div className="skeleton h-4 w-3/4 rounded-md" />
-                <div className="skeleton h-3 w-2/5 rounded-md" />
-                <div className="space-y-1.5">
-                  <div className="skeleton h-3 w-full rounded-md" />
-                  <div className="skeleton h-3 w-5/6 rounded-md" />
+      {/* College grid skeleton (light bg) */}
+      <div style={{ background: "#fff", padding: "80px 24px 96px" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+          <div style={{ textAlign: "center", marginBottom: 48 }}>
+            <div
+              className="skeleton"
+              style={{
+                width: 80,
+                height: 14,
+                borderRadius: 6,
+                margin: "0 auto 12px",
+              }}
+            />
+            <div
+              className="skeleton"
+              style={{
+                width: 260,
+                height: 32,
+                borderRadius: 10,
+                margin: "0 auto",
+              }}
+            />
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+              gap: 24,
+            }}
+          >
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                style={{
+                  borderRadius: 16,
+                  overflow: "hidden",
+                  border: "1px solid #f0f0f0",
+                }}
+              >
+                <div
+                  className="skeleton"
+                  style={{ width: "100%", paddingTop: "56.25%" }}
+                />
+                <div style={{ padding: "16px 18px 18px" }}>
+                  <div
+                    className="skeleton"
+                    style={{
+                      width: "75%",
+                      height: 16,
+                      borderRadius: 6,
+                      marginBottom: 8,
+                    }}
+                  />
+                  <div
+                    className="skeleton"
+                    style={{
+                      width: "50%",
+                      height: 12,
+                      borderRadius: 6,
+                      marginBottom: 12,
+                    }}
+                  />
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <div
+                      className="skeleton"
+                      style={{ width: 70, height: 22, borderRadius: 20 }}
+                    />
+                    <div
+                      className="skeleton"
+                      style={{ width: 55, height: 22, borderRadius: 20 }}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </div>

@@ -1,64 +1,10 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
-  provider = "prisma-client"
-  output   = "../app/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-}
-
-// ─────────────────────────────────────────
-// COLLEGE  (thin row — all data lives in ColCell)
-// ─────────────────────────────────────────
-
-model College {
-  id           Int           @id @default(autoincrement())
-  rowOrder     Int           @default(0)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-
-  cells        ColCell[]
-  applications Application[]
-}
-
-// ─────────────────────────────────────────
-// COLUMN DEFINITION  (dynamic schema)
-// ─────────────────────────────────────────
-
-model ColColumn {
-  id        Int       @id @default(autoincrement())
-  name      String
-  // "text"|"number"|"date"|"select"|"multi_select"|"status"|"boolean"|"image"|"gallery"|"logo"|"file"|"url"
-  type      String
-  // { choices: [{ id, label, color }] } for select / multi_select / status
-  options   Json?
-  order     Int       @default(0)
-  width     Int       @default(200)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
-  cells     ColCell[]
-}
-
-// ─────────────────────────────────────────
-// CELL VALUE  (EAV — one row per college×column)
-// ─────────────────────────────────────────
-
-model ColCell {
-  id        Int       @id @default(autoincrement())
-  collegeId Int
-  columnId  Int
-  value     Json?
-
-  college   College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
-  column    ColColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
-
-  @@unique([collegeId, columnId])
-  @@index([collegeId])
-  @@index([columnId])
+  url      = env("DATABASE_URL")
 }
 
 // ─────────────────────────────────────────
@@ -72,6 +18,100 @@ model AdminUser {
   role         String   @default("admin")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────
+// COLLEGE (MAIN ENTITY)
+// ─────────────────────────────────────────
+
+model College {
+  id                 Int       @id @default(autoincrement())
+  name               String
+  location           String
+  state              String
+  types              String[]
+  established        Int?
+  status             String    @default("draft")
+  featured           Boolean   @default(false)
+
+  // Content
+  description        String    @db.Text
+  coverImage         String
+  galleryImages      String[]
+
+  // Accreditation
+  approvals          String[]
+  amenities          String[]
+
+  // Placements
+  avgPackage         Int?
+  highestPackage     Int?
+  placementPct       Int?
+  topRecruiters      String[]
+
+  // Admissions
+  admissionInfo      String?   @db.Text
+  documentsRequired  String[]
+
+  // Contact
+  contactPhone       String?
+  contactEmail       String?
+  website            String?
+
+  // Metadata
+  views              Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // Relations
+  streams            Stream[]
+  rankings           Ranking[]
+  cutoffs            Cutoff[]
+  applications       Application[]
+}
+
+// ─────────────────────────────────────────
+// STREAM
+// ─────────────────────────────────────────
+
+model Stream {
+  id         Int      @id @default(autoincrement())
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  collegeId  Int
+
+  name       String
+  duration   String?
+  courses    String[]
+  feeMin     Int
+  feeMax     Int
+}
+
+// ─────────────────────────────────────────
+// RANKING
+// ─────────────────────────────────────────
+
+model Ranking {
+  id         Int      @id @default(autoincrement())
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  collegeId  Int
+
+  body       String
+  rank       String
+  year       Int?
+}
+
+// ─────────────────────────────────────────
+// CUTOFF
+// ─────────────────────────────────────────
+
+model Cutoff {
+  id         Int      @id @default(autoincrement())
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  collegeId  Int
+
+  exam       String
+  category   String
+  value      String
 }
 
 // ─────────────────────────────────────────
@@ -91,8 +131,8 @@ model Application {
   // Interest
   course       String
   stream       String
-  collegeName  String          // denormalised name for display / CSV export
-  college      College?        @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  collegeName  String
+  college      College? @relation(fields: [collegeId], references: [id], onDelete: SetNull)
   collegeId    Int?
 
   // Workflow
