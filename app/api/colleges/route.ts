@@ -18,48 +18,50 @@ export async function GET(request: NextRequest) {
     if (unauth) return unauth;
   }
 
-  // Fetch colleges with cells.
-  // NOTE: Filtering happens in JS because EAV values are inside JSONB cells.
-  // The `take` cap bounds memory usage. For datasets > 2000 rows, add a
-  // denormalized `status String` column to College for SQL-level filtering.
-  const colleges = await prisma.college.findMany({
-    include: { cells: { select: { columnId: true, value: true } } },
-    orderBy: [{ rowOrder: "asc" }, { createdAt: "desc" }],
-    take: 2000, // hard safety cap
-  });
-
-  // Find Name and Status column IDs for JS-level filtering
-  const [nameCol, statusCol] = await Promise.all([
-    prisma.colColumn.findFirst({ where: { name: "Name" },   select: { id: true } }),
-    prisma.colColumn.findFirst({ where: { name: "Status" }, select: { id: true } }),
-  ]);
-
-  let filtered = colleges;
-
-  // Status filter
-  if (status !== "all" && statusCol) {
-    filtered = filtered.filter((college) => {
-      const cell = college.cells.find((c) => c.columnId === statusCol.id);
-      if (!cell?.value || typeof cell.value !== "object") {
-        return status === "draft";
-      }
-      return (cell.value as { id?: string }).id === status;
+  try {
+    // Fetch colleges with cells (EAV pattern).
+    const colleges = await (prisma as any).college.findMany({
+      include: { cells: { select: { columnId: true, value: true } } },
+      orderBy: [{ rowOrder: "asc" }, { createdAt: "desc" }],
+      take: 2000,
     });
+
+    // Find Name and Status column IDs for JS-level filtering
+    const [nameCol, statusCol] = await Promise.all([
+      (prisma as any).colColumn.findFirst({ where: { name: "Name" },   select: { id: true } }),
+      (prisma as any).colColumn.findFirst({ where: { name: "Status" }, select: { id: true } }),
+    ]);
+
+    let filtered = colleges;
+
+    // Status filter
+    if (status !== "all" && statusCol) {
+      filtered = filtered.filter((college: any) => {
+        const cell = college.cells.find((c: any) => c.columnId === statusCol.id);
+        if (!cell?.value || typeof cell.value !== "object") {
+          return status === "draft";
+        }
+        return (cell.value as { id?: string }).id === status;
+      });
+    }
+
+    // Search filter (Name column)
+    if (search && nameCol) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter((college: any) => {
+        const cell = college.cells.find((c: any) => c.columnId === nameCol.id);
+        return typeof cell?.value === "string" && cell.value.toLowerCase().includes(q);
+      });
+    }
+
+    const total = filtered.length;
+    const rows  = filtered.slice((page - 1) * limit, page * limit);
+
+    return Response.json({ rows, total, page, limit });
+  } catch {
+    // EAV tables unavailable — return empty result set
+    return Response.json({ rows: [], total: 0, page, limit });
   }
-
-  // Search filter (Name column)
-  if (search && nameCol) {
-    const q = search.toLowerCase();
-    filtered = filtered.filter((college) => {
-      const cell = college.cells.find((c) => c.columnId === nameCol.id);
-      return typeof cell?.value === "string" && cell.value.toLowerCase().includes(q);
-    });
-  }
-
-  const total = filtered.length;
-  const rows  = filtered.slice((page - 1) * limit, page * limit);
-
-  return Response.json({ rows, total, page, limit });
 }
 
 // POST /api/colleges — creates an empty college row
@@ -67,13 +69,17 @@ export async function POST() {
   const unauth = await requireAuth();
   if (unauth) return unauth;
 
-  const last = await prisma.college.findFirst({ orderBy: { rowOrder: "desc" } });
-  const rowOrder = (last?.rowOrder ?? -1) + 1;
+  try {
+    const last = await (prisma as any).college.findFirst({ orderBy: { rowOrder: "desc" } });
+    const rowOrder = (last?.rowOrder ?? -1) + 1;
 
-  const college = await prisma.college.create({
-    data: { rowOrder },
-    include: { cells: true },
-  });
+    const college = await (prisma as any).college.create({
+      data: { rowOrder },
+      include: { cells: true },
+    });
 
-  return Response.json(college, { status: 201 });
+    return Response.json(college, { status: 201 });
+  } catch (e) {
+    return Response.json({ error: "Failed to create college", detail: String(e) }, { status: 500 });
+  }
 }

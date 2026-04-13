@@ -192,7 +192,7 @@ export default function Footer() {
           }}
         >
           <p style={{ fontSize: 12, color: "rgba(255,255,255,0.25)" }}>
-            &copy; {new Date().getFullYear()} PathFinder. All rights reserved.
+            &copy; {new Date().getFullYear()} CareerMentorship. All rights reserved.
           </p>
           <div style={{ display: "flex", gap: 24 }}>
             {["Privacy Policy", "Terms of Service"].map((item) => (

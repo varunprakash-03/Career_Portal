@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Image from "next/image";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -57,57 +58,43 @@ export default function Navbar() {
         }}
       >
         {/* Logo */}
-        <Link
-          href="/"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            textDecoration: "none",
-          }}
-        >
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: "50%",
-              background: "linear-gradient(135deg, #FF6B35, #FF8F65)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: "0 2px 10px rgba(255,107,53,0.3)",
-            }}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#fff"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <polygon
-                points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"
-                fill="#fff"
-                stroke="#fff"
-              />
-            </svg>
-          </div>
-          <span
-            style={{
-              fontWeight: 700,
-              fontSize: 20,
-              letterSpacing: "-0.5px",
-              color: showDark ? "#fff" : "#18181b",
-              transition: "color 0.35s ease",
-            }}
-          >
-            CareerMentorship
-          </span>
-        </Link>
+<Link
+  href="/"
+  style={{
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    textDecoration: "none",
+  }}
+>
+  <div
+    style={{
+      width: 34,
+      height: 34,
+      borderRadius: "50%",
+      overflow: "hidden",
+    }}
+  >
+    <Image
+      src="/career_logo.jpeg"
+      alt="logo"
+      width={34}
+      height={34}
+    />
+  </div>
+
+  <span
+    style={{
+      fontWeight: 700,
+      fontSize: 20,
+      letterSpacing: "-0.5px",
+      color: showDark ? "#fff" : "#18181b",
+      transition: "color 0.35s ease",
+    }}
+  >
+    CareerMentorship
+  </span>
+</Link>
 
         {/* Desktop Links */}
         <div

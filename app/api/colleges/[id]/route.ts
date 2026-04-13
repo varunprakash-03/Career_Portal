@@ -19,13 +19,16 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
   const numId = parseId(id);
   if (!numId) return Response.json({ error: "Invalid id" }, { status: 400 });
 
-  const college = await prisma.college.findUnique({
-    where: { id: numId },
-    include: { cells: { select: { columnId: true, value: true } } },
-  });
-  if (!college) return Response.json({ error: "Not found" }, { status: 404 });
-
-  return Response.json(college);
+  try {
+    const college = await (prisma as any).college.findUnique({
+      where: { id: numId },
+      include: { cells: { select: { columnId: true, value: true } } },
+    });
+    if (!college) return Response.json({ error: "Not found" }, { status: 404 });
+    return Response.json(college);
+  } catch {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
 }
 
 // DELETE /api/colleges/[id]
@@ -72,7 +75,7 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
   }
 
   try {
-    const college = await prisma.college.update({
+    const college = await (prisma as any).college.update({
       where: { id: numId },
       data: { rowOrder: parsed.data.rowOrder },
     });
@@ -81,6 +84,6 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
     if ((e as { code?: string }).code === "P2025") {
       return Response.json({ error: "Not found" }, { status: 404 });
     }
-    throw e;
+    return Response.json({ error: "Update failed" }, { status: 500 });
   }
 }

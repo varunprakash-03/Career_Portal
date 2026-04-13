@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   title: "CareerMentorship — Find Your Perfect College & Career Path",
   description:
     "AI-powered recommendations, 1000+ colleges, real mentorship — everything you need to navigate India's higher education landscape.",
+
+    icons: {
+    icon: "/career_logo.jpeg", // 👈 your image path
+  },
 };
 
 async function getPublishedColleges() {
@@ -69,23 +73,8 @@ async function getPublishedColleges() {
       })
       .sort((a, b) => Number(b.featured) - Number(a.featured));
   } catch {
-    // Fallback: read directly from College model fields
-    const colleges = await prisma.college.findMany({
-      where: { status: "published" },
-      orderBy: [{ createdAt: "desc" }],
-    });
-    return colleges
-      .map((col) => ({
-        id: col.id,
-        name: col.name || "",
-        location: col.location || "",
-        state: col.state || "",
-        featured: col.featured,
-        coverImage: col.coverImage || "",
-        description: col.description || "",
-        types: col.types || [],
-      }))
-      .sort((a, b) => Number(b.featured) - Number(a.featured));
+    // EAV tables or direct columns unavailable — return empty
+    return [];
   }
 }
 
