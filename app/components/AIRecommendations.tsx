@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 const interests = [
   "Technology",
@@ -36,7 +35,6 @@ const locations = [
 ];
 
 export default function AIRecommendations() {
-  const router = useRouter();
   const [selected, setSelected] = useState<string[]>([
     "Technology",
     "Design",
@@ -44,6 +42,17 @@ export default function AIRecommendations() {
   const [stream, setStream] = useState("Engineering");
   const [location, setLocation] = useState("Any");
   const [budget, setBudget] = useState(5);
+  const [recommendations, setRecommendations] = useState<{
+    id: number;
+    name: string;
+    location: string;
+    state: string;
+    types: string[];
+    avgPackage: number | null;
+    highestPackage: number | null;
+  }[]>([]);
+  const [loadingResults, setLoadingResults] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
   const toggle = (interest: string) => {
     setSelected((prev) =>
@@ -53,13 +62,28 @@ export default function AIRecommendations() {
     );
   };
 
-  const handleRecommend = () => {
-    const params = new URLSearchParams();
-    if (selected.length) params.set("interests", selected.join(","));
-    if (stream) params.set("stream", stream);
-    if (location !== "Any") params.set("location", location);
-    params.set("budget", String(budget));
-    router.push(`/colleges?${params.toString()}`);
+  const handleRecommend = async () => {
+    setLoadingResults(true);
+    setSearchError("");
+    try {
+      const params = new URLSearchParams();
+      if (selected.length) params.set("search", selected.join(" "));
+      if (stream) params.set("stream", stream);
+      if (location !== "Any") params.set("state", location);
+      params.set("budget", String(budget));
+      params.set("limit", "10");
+
+      const res = await fetch(`/api/public/colleges?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to fetch recommendations");
+      const data = await res.json();
+      setRecommendations(data.colleges || []);
+    } catch (error) {
+      setSearchError(
+        error instanceof Error ? error.message : "Unable to load recommendations",
+      );
+    } finally {
+      setLoadingResults(false);
+    }
   };
 
   return (
@@ -352,6 +376,82 @@ export default function AIRecommendations() {
                 <polyline points="12 5 19 12 12 19" />
               </svg>
             </button>
+          </div>
+
+          {/* Recommendations */}
+          <div style={{ marginTop: 32 }}>
+            {loadingResults ? (
+              <div style={{ color: "#fff", fontSize: 14 }}>Finding matching colleges…</div>
+            ) : searchError ? (
+              <div style={{ color: "#fecaca", fontSize: 14 }}>{searchError}</div>
+            ) : recommendations.length > 0 ? (
+              <div
+                style={{
+                  marginTop: 24,
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  borderRadius: 20,
+                  padding: 20,
+                  background: "rgba(255,255,255,0.03)",
+                }}
+              >
+                <h3
+                  style={{
+                    color: "#fff",
+                    fontSize: 18,
+                    fontWeight: 700,
+                    marginBottom: 16,
+                  }}
+                >
+                  Recommended colleges
+                </h3>
+                <div style={{ display: "grid", gap: 16 }}>
+                  {recommendations.slice(0, 4).map((college) => (
+                    <div
+                      key={college.id}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr auto",
+                        gap: 16,
+                        padding: 16,
+                        borderRadius: 16,
+                        background: "rgba(255,255,255,0.08)",
+                      }}
+                    >
+                      <div>
+                        <div
+                          style={{
+                            fontSize: 16,
+                            fontWeight: 700,
+                            color: "#fff",
+                            marginBottom: 6,
+                          }}
+                        >
+                          {college.name}
+                        </div>
+                        <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                          {[college.location, college.state].filter(Boolean).join(", ")}
+                        </div>
+                        <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)", marginTop: 6 }}>
+                          {college.types.join(", ")}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>
+                          {college.avgPackage ? `Avg ${college.avgPackage.toFixed(1)}` : "Avg N/A"}
+                        </div>
+                        <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
+                          {college.highestPackage ? `Top ${college.highestPackage.toFixed(1)}` : "Top N/A"}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div style={{ color: "rgba(255,255,255,0.55)", fontSize: 14 }}>
+                Use the form above to fetch tailored college recommendations from the database.
+              </div>
+            )}
           </div>
         </div>
       </div>

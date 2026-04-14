@@ -20,7 +20,7 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
   if (!numId) return Response.json({ error: "Invalid id" }, { status: 400 });
 
   try {
-    const college = await (prisma as any).college.findUnique({
+    const college = await prisma.college.findUnique({
       where: { id: numId },
       include: { cells: { select: { columnId: true, value: true } } },
     });
@@ -75,7 +75,7 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
   }
 
   try {
-    const college = await (prisma as any).college.update({
+    const college = await prisma.college.update({
       where: { id: numId },
       data: { rowOrder: parsed.data.rowOrder },
     });

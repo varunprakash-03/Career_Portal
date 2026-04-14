@@ -34,6 +34,15 @@ type CollegeData = {
   }[];
   rankings: { id: number; body: string; rank: string; year: number | null }[];
   cutoffs: { id: number; exam: string; category: string; value: string }[];
+  scholarships: {
+    id: number;
+    name: string;
+    provider: string;
+    type: string;
+    amount: string;
+    eligibility: string;
+    deadline: string | null;
+  }[];
 };
 
 const tabs = [
@@ -42,6 +51,7 @@ const tabs = [
   "Admissions",
   "Cutoffs",
   "Rankings",
+  "Scholarships",
   "Gallery",
 ];
 
@@ -52,7 +62,44 @@ function formatLPA(val: number | null): string {
 
 export default function CollegeDetail({ college }: { college: CollegeData }) {
   const [activeTab, setActiveTab] = useState("Overview");
+  const [showApplyModal, setShowApplyModal] = useState(false);
+  const [applyStatus, setApplyStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [applyError, setApplyError] = useState("");
   const rating = (4.0 + ((college.id * 7) % 10) * 0.1).toFixed(1);
+
+  async function handleApply(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setApplyStatus("submitting");
+    setApplyError("");
+    const form = new FormData(e.currentTarget);
+    try {
+      const res = await fetch("/api/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.get("name"),
+          phone: form.get("phone"),
+          email: form.get("email"),
+          city: form.get("city"),
+          percentage: Number(form.get("percentage")),
+          course: form.get("course"),
+          stream: form.get("stream"),
+          collegeName: college.name,
+          collegeId: college.id,
+        }),
+      });
+      if (res.ok) {
+        setApplyStatus("success");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setApplyError(data.error ?? "Submission failed. Please try again.");
+        setApplyStatus("error");
+      }
+    } catch {
+      setApplyError("Network error. Please try again.");
+      setApplyStatus("error");
+    }
+  }
 
   return (
     <div style={{ paddingTop: 64 }}>
@@ -206,6 +253,7 @@ export default function CollegeDetail({ college }: { college: CollegeData }) {
           }}
         >
           <button
+            onClick={() => { setShowApplyModal(true); setApplyStatus("idle"); setApplyError(""); }}
             style={{
               background: "linear-gradient(135deg, #FF6B35, #FF8F65)",
               color: "#fff",
@@ -309,11 +357,162 @@ export default function CollegeDetail({ college }: { college: CollegeData }) {
           {activeTab === "Rankings" && (
             <RankingsTab rankings={college.rankings} />
           )}
+          {activeTab === "Scholarships" && (
+            <ScholarshipsTab scholarships={college.scholarships} />
+          )}
           {activeTab === "Gallery" && (
             <GalleryTab images={college.galleryImages} name={college.name} />
           )}
         </div>
       </div>
+
+      {/* Apply Modal */}
+      {showApplyModal && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 60,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.4)",
+            backdropFilter: "blur(2px)",
+            padding: 16,
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowApplyModal(false);
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: 20,
+              padding: 32,
+              maxWidth: 480,
+              width: "100%",
+              boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            {applyStatus === "success" ? (
+              <div style={{ textAlign: "center", padding: "20px 0" }}>
+                <div
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: "50%",
+                    background: "#d1fae5",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    margin: "0 auto 16px",
+                  }}
+                >
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
+                <h3 style={{ fontSize: 18, fontWeight: 700, color: "#18181b", marginBottom: 8 }}>
+                  Application Submitted!
+                </h3>
+                <p style={{ fontSize: 14, color: "#71717a", marginBottom: 24 }}>
+                  Your application to {college.name} has been received. We&apos;ll be in touch soon.
+                </p>
+                <button
+                  onClick={() => setShowApplyModal(false)}
+                  style={{
+                    background: "#18181b",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: 12,
+                    padding: "12px 28px",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+                  <h3 style={{ fontSize: 18, fontWeight: 700, color: "#18181b" }}>
+                    Apply to {college.name}
+                  </h3>
+                  <button
+                    onClick={() => setShowApplyModal(false)}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "#a1a1aa", padding: 4 }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+                <form onSubmit={handleApply} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  {[
+                    { name: "name", label: "Full Name", type: "text", required: true },
+                    { name: "email", label: "Email", type: "email", required: true },
+                    { name: "phone", label: "Phone", type: "tel", required: true },
+                    { name: "city", label: "City", type: "text", required: true },
+                    { name: "percentage", label: "Percentage (%)", type: "number", required: true },
+                    { name: "course", label: "Course of Interest", type: "text", required: true },
+                    { name: "stream", label: "Stream", type: "text", required: true },
+                  ].map((field) => (
+                    <div key={field.name}>
+                      <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#52525b", marginBottom: 4 }}>
+                        {field.label}
+                      </label>
+                      <input
+                        name={field.name}
+                        type={field.type}
+                        required={field.required}
+                        min={field.type === "number" ? "0" : undefined}
+                        max={field.type === "number" ? "100" : undefined}
+                        step={field.type === "number" ? "0.1" : undefined}
+                        style={{
+                          width: "100%",
+                          padding: "10px 14px",
+                          border: "1px solid #e4e4e7",
+                          borderRadius: 10,
+                          fontSize: 14,
+                          color: "#18181b",
+                          outline: "none",
+                        }}
+                      />
+                    </div>
+                  ))}
+                  {applyError && (
+                    <p style={{ fontSize: 13, color: "#dc2626", background: "#fef2f2", padding: "8px 12px", borderRadius: 8 }}>
+                      {applyError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={applyStatus === "submitting"}
+                    style={{
+                      background: "linear-gradient(135deg, #FF6B35, #FF8F65)",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: 12,
+                      padding: "14px 24px",
+                      fontSize: 15,
+                      fontWeight: 600,
+                      cursor: applyStatus === "submitting" ? "not-allowed" : "pointer",
+                      opacity: applyStatus === "submitting" ? 0.7 : 1,
+                      marginTop: 4,
+                    }}
+                  >
+                    {applyStatus === "submitting" ? "Submitting..." : "Submit Application"}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -999,6 +1198,111 @@ function GalleryTab({
             }
           />
         ))}
+      </div>
+    </div>
+  );
+}
+
+function ScholarshipsTab({
+  scholarships,
+}: {
+  scholarships: CollegeData["scholarships"];
+}) {
+  if (scholarships.length === 0)
+    return (
+      <p className="animate-fade-in" style={{ color: "#a1a1aa", fontSize: 14 }}>
+        Scholarship information coming soon.
+      </p>
+    );
+
+  const typeColors: Record<string, string> = {
+    "Merit-Based": "#7c3aed",
+    "Need-Based": "#059669",
+    "Merit + Need": "#FF6B35",
+    "Region-Based": "#2563eb",
+  };
+
+  return (
+    <div className="animate-fade-in">
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+          gap: 16,
+        }}
+      >
+        {scholarships.map((s) => {
+          const color = typeColors[s.type] ?? "#52525b";
+          return (
+            <div
+              key={s.id}
+              style={{
+                border: "1px solid #e4e4e7",
+                borderRadius: 14,
+                padding: 20,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "start",
+                  marginBottom: 12,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color,
+                    background: `${color}15`,
+                    padding: "4px 10px",
+                    borderRadius: 6,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  {s.type}
+                </span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "#059669" }}>
+                  {s.amount}
+                </span>
+              </div>
+              <h4
+                style={{
+                  fontSize: 15,
+                  fontWeight: 600,
+                  color: "#18181b",
+                  marginBottom: 4,
+                }}
+              >
+                {s.name}
+              </h4>
+              <p style={{ fontSize: 12, color: "#71717a", marginBottom: 10 }}>
+                by {s.provider}
+              </p>
+              <div
+                style={{
+                  fontSize: 12,
+                  color: "#52525b",
+                  lineHeight: 1.6,
+                  padding: "8px 10px",
+                  background: "#fafafa",
+                  borderRadius: 8,
+                  marginBottom: 10,
+                }}
+              >
+                <span style={{ fontWeight: 600, color: "#18181b" }}>Eligibility:</span>{" "}
+                {s.eligibility}
+              </div>
+              {s.deadline && (
+                <div style={{ fontSize: 12, color: "#a1a1aa" }}>
+                  Deadline: <strong style={{ color: "#dc2626" }}>{s.deadline}</strong>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

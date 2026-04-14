@@ -10,7 +10,21 @@ type College = {
   coverImage: string;
   description: string;
   types: string[];
+  established: number | null;
+  approvals: string[];
+  avgPackage: number | null;
+  placementPct: number | null;
+  streams: { name: string; feeMin: number; feeMax: number }[];
+  rankings: { body: string; rank: string; year: number | null }[];
 };
+
+function fmt(n: number | null): string {
+  if (!n) return "";
+  if (n >= 10000000) return (n / 10000000).toFixed(1) + " Cr";
+  if (n >= 100000) return (n / 100000).toFixed(1) + " L";
+  if (n >= 1000) return Math.round(n / 1000) + "K";
+  return n.toString();
+}
 
 export default function CollegeCard({
   college,
@@ -19,9 +33,18 @@ export default function CollegeCard({
   college: College;
   index?: number;
 }) {
-  const rating = (4.0 + ((college.id * 7) % 10) * 0.1).toFixed(1);
   const isGovernment = college.types.some((t) =>
     t.toLowerCase().includes("government"),
+  );
+
+  // Fee range from streams
+  const fees = college.streams || [];
+  const minFee = fees.length ? Math.min(...fees.map((s) => s.feeMin)) : 0;
+  const maxFee = fees.length ? Math.max(...fees.map((s) => s.feeMax)) : 0;
+
+  // NIRF rank
+  const nirfRanking = (college.rankings || []).find((r) =>
+    r.body.toUpperCase().includes("NIRF"),
   );
 
   return (
@@ -63,7 +86,7 @@ export default function CollegeCard({
           style={{
             position: "relative",
             width: "100%",
-            paddingTop: "56.25%",
+            paddingTop: "50%",
             overflow: "hidden",
             background: "#f5f5f5",
           }}
@@ -125,8 +148,19 @@ export default function CollegeCard({
             </div>
           )}
 
-          {/* Type Badge */}
-          <div style={{ position: "absolute", top: 12, left: 12, zIndex: 1 }}>
+          {/* Top badges row */}
+          <div
+            style={{
+              position: "absolute",
+              top: 10,
+              left: 10,
+              right: 10,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              zIndex: 1,
+            }}
+          >
             <span
               style={{
                 display: "inline-flex",
@@ -143,39 +177,39 @@ export default function CollegeCard({
             >
               {isGovernment ? "Government" : college.types[0] || "College"}
             </span>
-          </div>
 
-          {/* Rating Badge */}
-          <div style={{ position: "absolute", top: 12, right: 12, zIndex: 1 }}>
-            <div
-              style={{
-                background: "#FF6B35",
-                color: "#fff",
-                fontSize: 12,
-                fontWeight: 700,
-                padding: "4px 8px",
-                borderRadius: 8,
-                display: "flex",
-                alignItems: "center",
-                gap: 3,
-              }}
-            >
-              <svg
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="#fff"
-                stroke="none"
+            {nirfRanking && (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 3,
+                  background: "rgba(0,0,0,0.65)",
+                  backdropFilter: "blur(8px)",
+                  color: "#fff",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  padding: "4px 9px",
+                  borderRadius: 6,
+                }}
               >
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-              </svg>
-              {rating}
-            </div>
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="#fbbf24"
+                  stroke="none"
+                >
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                NIRF #{nirfRanking.rank}
+              </span>
+            )}
           </div>
 
           {college.featured && (
             <div
-              style={{ position: "absolute", bottom: 12, left: 12, zIndex: 1 }}
+              style={{ position: "absolute", bottom: 10, left: 10, zIndex: 1 }}
             >
               <span
                 style={{
@@ -198,15 +232,18 @@ export default function CollegeCard({
         </div>
 
         {/* Content */}
-        <div style={{ padding: "16px 18px 18px" }}>
+        <div style={{ padding: "14px 16px 16px" }}>
           <h3
             style={{
               fontSize: 15,
               fontWeight: 600,
               color: "#18181b",
               lineHeight: 1.3,
-              marginBottom: 8,
+              marginBottom: 6,
               letterSpacing: "-0.2px",
+              overflow: "hidden",
+              whiteSpace: "nowrap",
+              textOverflow: "ellipsis",
             }}
           >
             {college.name}
@@ -219,7 +256,7 @@ export default function CollegeCard({
               gap: 5,
               color: "#71717a",
               fontSize: 12,
-              marginBottom: 12,
+              marginBottom: 10,
             }}
           >
             <svg
@@ -242,40 +279,109 @@ export default function CollegeCard({
               }}
             >
               {[college.location, college.state].filter(Boolean).join(", ")}
+              {college.established ? ` · Est. ${college.established}` : ""}
             </span>
           </div>
 
+          {/* Stats Row */}
+          <div
+            style={{
+              display: "flex",
+              gap: 6,
+              marginBottom: 10,
+              flexWrap: "wrap",
+            }}
+          >
+            {minFee > 0 && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "#059669",
+                  background: "#ecfdf5",
+                  padding: "3px 9px",
+                  borderRadius: 20,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 3,
+                }}
+              >
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                >
+                  <line x1="12" y1="1" x2="12" y2="23" />
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
+                ₹{fmt(minFee)} – {fmt(maxFee)}
+              </span>
+            )}
+            {college.placementPct != null && college.placementPct > 0 && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "#7c3aed",
+                  background: "#f5f3ff",
+                  padding: "3px 9px",
+                  borderRadius: 20,
+                }}
+              >
+                {college.placementPct}% Placed
+              </span>
+            )}
+            {college.avgPackage != null && college.avgPackage > 0 && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "#2563eb",
+                  background: "#eff6ff",
+                  padding: "3px 9px",
+                  borderRadius: 20,
+                }}
+              >
+                Avg ₹{fmt(college.avgPackage)}
+              </span>
+            )}
+          </div>
+
           {/* Tags */}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
             {college.types.slice(0, 2).map((t) => (
               <span
                 key={t}
                 style={{
-                  fontSize: 11,
+                  fontSize: 10,
                   fontWeight: 500,
                   color: "#FF6B35",
                   background: "#FFF5F0",
-                  padding: "3px 10px",
+                  padding: "3px 9px",
                   borderRadius: 20,
                 }}
               >
                 {t}
               </span>
             ))}
-            {college.types.length > 2 && (
+            {(college.approvals || []).slice(0, 2).map((a) => (
               <span
+                key={a}
                 style={{
-                  fontSize: 11,
+                  fontSize: 10,
                   fontWeight: 500,
-                  color: "#a1a1aa",
+                  color: "#71717a",
                   background: "#f4f4f5",
-                  padding: "3px 10px",
+                  padding: "3px 9px",
                   borderRadius: 20,
                 }}
               >
-                +{college.types.length - 2}
+                {a}
               </span>
-            )}
+            ))}
           </div>
         </div>
       </article>

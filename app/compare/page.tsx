@@ -17,6 +17,7 @@ type CollegeBasic = {
   approvals: string[];
   established: number | null;
   streams: { name: string; feeMin: number; feeMax: number }[];
+  rankings: { body: string; rank: string; year: number | null }[];
 };
 
 function formatLPA(val: number | null): string {
@@ -31,12 +32,50 @@ export default function ComparePage() {
   const [showPicker, setShowPicker] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const fetchColleges = useCallback(async () => {
+  const fetchStreamsForColleges = useCallback(async (colleges: CollegeBasic[]) => {
+    if (colleges.length === 0) return;
+
     try {
-      const res = await fetch("/api/colleges?status=published&limit=200");
+      const ids = colleges.map((c) => c.id).join(",");
+      const res = await fetch(`/api/public/colleges/compare?ids=${ids}`);
       if (!res.ok) return;
       const data = await res.json();
-      const colleges: CollegeBasic[] = (data.rows || data || []).map(
+      const compareData: Array<CollegeBasic & { streams: CollegeBasic["streams"]; rankings: CollegeBasic["rankings"] }> = data.colleges || [];
+
+      setAllColleges((prev) =>
+        prev.map((college) => {
+          const compareItem = compareData.find((item) => item.id === college.id);
+          if (!compareItem) return college;
+          return {
+            ...college,
+            streams: compareItem.streams || [],
+            rankings: compareItem.rankings || [],
+          };
+        }),
+      );
+
+      setSelected((prev) =>
+        prev.map((college) => {
+          const compareItem = compareData.find((item) => item.id === college.id);
+          if (!compareItem) return college;
+          return {
+            ...college,
+            streams: compareItem.streams || [],
+            rankings: compareItem.rankings || [],
+          };
+        }),
+      );
+    } catch (error) {
+      console.error("Failed to fetch streams:", error);
+    }
+  }, []);
+
+  const fetchColleges = useCallback(async () => {
+    try {
+      const res = await fetch("/api/public/colleges?limit=200");
+      if (!res.ok) return;
+      const data = await res.json();
+      const colleges: CollegeBasic[] = (data.colleges || []).map(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (c: any) => ({
           id: c.id,
@@ -50,14 +89,8 @@ export default function ComparePage() {
           placementPct: c.placementPct,
           approvals: c.approvals || [],
           established: c.established,
-          streams: (c.streams || []).map(
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (s: any) => ({
-              name: s.name,
-              feeMin: s.feeMin,
-              feeMax: s.feeMax,
-            }),
-          ),
+          streams: [], // Will be populated when selected
+          rankings: [], // Will be populated when selected
         }),
       );
       setAllColleges(colleges);
@@ -70,25 +103,31 @@ export default function ComparePage() {
         .map(Number)
         .filter(Boolean);
       if (ids?.length) {
-        setSelected(colleges.filter((c) => ids.includes(c.id)));
+        // For auto-selected colleges, fetch their streams
+        const selectedColleges = colleges.filter((c) => ids.includes(c.id));
+        await fetchStreamsForColleges(selectedColleges);
+        setSelected(selectedColleges);
       }
     } catch {
       // silent
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchStreamsForColleges]);
 
   useEffect(() => {
     fetchColleges();
   }, [fetchColleges]);
 
-  const addCollege = (college: CollegeBasic) => {
+  const addCollege = async (college: CollegeBasic) => {
     if (selected.length >= 3) return;
     if (selected.some((s) => s.id === college.id)) return;
     setSelected((prev) => [...prev, college]);
     setShowPicker(false);
     setSearch("");
+
+    // Fetch streams for the newly selected college
+    await fetchStreamsForColleges([college]);
   };
 
   const removeCollege = (id: number) => {

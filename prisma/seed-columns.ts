@@ -6,11 +6,7 @@
 
 import { PrismaClient } from "../app/generated/prisma/client";
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { PrismaPg } = require("@prisma/adapter-pg");
-
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({ adapter } as ConstructorParameters<typeof PrismaClient>[0]);
+const prisma = new PrismaClient();
 
 const DEFAULT_COLUMNS = [
   {

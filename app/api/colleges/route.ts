@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
   try {
     // Fetch colleges with cells (EAV pattern).
-    const colleges = await (prisma as any).college.findMany({
+    const colleges = await prisma.college.findMany({
       include: { cells: { select: { columnId: true, value: true } } },
       orderBy: [{ rowOrder: "asc" }, { createdAt: "desc" }],
       take: 2000,
@@ -28,16 +28,16 @@ export async function GET(request: NextRequest) {
 
     // Find Name and Status column IDs for JS-level filtering
     const [nameCol, statusCol] = await Promise.all([
-      (prisma as any).colColumn.findFirst({ where: { name: "Name" },   select: { id: true } }),
-      (prisma as any).colColumn.findFirst({ where: { name: "Status" }, select: { id: true } }),
+      prisma.colColumn.findFirst({ where: { name: "Name" },   select: { id: true } }),
+      prisma.colColumn.findFirst({ where: { name: "Status" }, select: { id: true } }),
     ]);
 
     let filtered = colleges;
 
     // Status filter
     if (status !== "all" && statusCol) {
-      filtered = filtered.filter((college: any) => {
-        const cell = college.cells.find((c: any) => c.columnId === statusCol.id);
+      filtered = filtered.filter((college) => {
+        const cell = college.cells.find((c) => c.columnId === statusCol.id);
         if (!cell?.value || typeof cell.value !== "object") {
           return status === "draft";
         }
@@ -48,8 +48,8 @@ export async function GET(request: NextRequest) {
     // Search filter (Name column)
     if (search && nameCol) {
       const q = search.toLowerCase();
-      filtered = filtered.filter((college: any) => {
-        const cell = college.cells.find((c: any) => c.columnId === nameCol.id);
+      filtered = filtered.filter((college) => {
+        const cell = college.cells.find((c) => c.columnId === nameCol.id);
         return typeof cell?.value === "string" && cell.value.toLowerCase().includes(q);
       });
     }
@@ -70,10 +70,10 @@ export async function POST() {
   if (unauth) return unauth;
 
   try {
-    const last = await (prisma as any).college.findFirst({ orderBy: { rowOrder: "desc" } });
+    const last = await prisma.college.findFirst({ orderBy: { rowOrder: "desc" } });
     const rowOrder = (last?.rowOrder ?? -1) + 1;
 
-    const college = await (prisma as any).college.create({
+    const college = await prisma.college.create({
       data: { rowOrder },
       include: { cells: true },
     });

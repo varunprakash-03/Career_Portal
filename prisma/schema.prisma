@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../app/generated/prisma/client"
 }
 
 datasource db {
@@ -21,97 +22,121 @@ model AdminUser {
 }
 
 // ─────────────────────────────────────────
-// COLLEGE (MAIN ENTITY)
+// COLLEGE (ROW in EAV spreadsheet)
 // ─────────────────────────────────────────
 
 model College {
-  id                 Int       @id @default(autoincrement())
-  name               String
-  location           String
-  state              String
-  types              String[]
-  established        Int?
-  status             String    @default("draft")
-  featured           Boolean   @default(false)
+  id        Int      @id @default(autoincrement())
+  rowOrder  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  // Content
-  description        String    @db.Text
-  coverImage         String
-  galleryImages      String[]
+  // EAV relation
+  cells        ColCell[]
 
-  // Accreditation
-  approvals          String[]
-  amenities          String[]
-
-  // Placements
-  avgPackage         Int?
-  highestPackage     Int?
-  placementPct       Int?
-  topRecruiters      String[]
-
-  // Admissions
-  admissionInfo      String?   @db.Text
-  documentsRequired  String[]
-
-  // Contact
-  contactPhone       String?
-  contactEmail       String?
-  website            String?
-
-  // Metadata
-  views              Int       @default(0)
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-
-  // Relations
-  streams            Stream[]
-  rankings           Ranking[]
-  cutoffs            Cutoff[]
-  applications       Application[]
+  // Relational child tables
+  streams      Stream[]
+  rankings     Ranking[]
+  cutoffs      Cutoff[]
+  scholarships Scholarship[]
+  applications Application[]
 }
 
 // ─────────────────────────────────────────
-// STREAM
+// EAV: DYNAMIC COLUMNS
+// ─────────────────────────────────────────
+
+model ColColumn {
+  id        Int      @id @default(autoincrement())
+  name      String
+  type      String
+  options   Json?
+  order     Int      @default(0)
+  width     Int      @default(200)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  cells ColCell[]
+}
+
+// ─────────────────────────────────────────
+// EAV: CELL VALUES
+// ─────────────────────────────────────────
+
+model ColCell {
+  id        Int   @id @default(autoincrement())
+  collegeId Int
+  columnId  Int
+  value     Json?
+
+  college College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  column  ColColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  @@unique([collegeId, columnId])
+  @@index([collegeId])
+  @@index([columnId])
+}
+
+// ─────────────────────────────────────────
+// STREAM (per college)
 // ─────────────────────────────────────────
 
 model Stream {
-  id         Int      @id @default(autoincrement())
-  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
-  collegeId  Int
+  id        Int      @id @default(autoincrement())
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  collegeId Int
 
-  name       String
-  duration   String?
-  courses    String[]
-  feeMin     Int
-  feeMax     Int
+  name     String
+  duration String?
+  courses  String[]
+  feeMin   Int
+  feeMax   Int
 }
 
 // ─────────────────────────────────────────
-// RANKING
+// RANKING (per college)
 // ─────────────────────────────────────────
 
 model Ranking {
-  id         Int      @id @default(autoincrement())
-  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
-  collegeId  Int
+  id        Int      @id @default(autoincrement())
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  collegeId Int
 
-  body       String
-  rank       String
-  year       Int?
+  body String
+  rank String
+  year Int?
 }
 
 // ─────────────────────────────────────────
-// CUTOFF
+// CUTOFF (per college)
 // ─────────────────────────────────────────
 
 model Cutoff {
-  id         Int      @id @default(autoincrement())
-  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
-  collegeId  Int
+  id        Int      @id @default(autoincrement())
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  collegeId Int
 
-  exam       String
-  category   String
-  value      String
+  exam     String
+  category String
+  value    String
+}
+
+// ─────────────────────────────────────────
+// SCHOLARSHIP (per college)
+// ─────────────────────────────────────────
+
+model Scholarship {
+  id        Int      @id @default(autoincrement())
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  collegeId Int
+
+  name        String
+  provider    String
+  type        String
+  amount      String
+  eligibility String   @db.Text
+  deadline    String?
+  createdAt   DateTime @default(now())
 }
 
 // ─────────────────────────────────────────
@@ -119,25 +144,25 @@ model Cutoff {
 // ─────────────────────────────────────────
 
 model Application {
-  id           Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
   // Student info
-  name         String
-  phone        String
-  email        String
-  city         String
-  percentage   Float
+  name       String
+  phone      String
+  email      String
+  city       String
+  percentage Float
 
   // Interest
-  course       String
-  stream       String
-  collegeName  String
-  college      College? @relation(fields: [collegeId], references: [id], onDelete: SetNull)
-  collegeId    Int?
+  course      String
+  stream      String
+  collegeName String
+  college     College? @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  collegeId   Int?
 
   // Workflow
-  exported     Boolean  @default(false)
+  exported Boolean @default(false)
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

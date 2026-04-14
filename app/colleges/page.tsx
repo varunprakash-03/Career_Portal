@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
+import { getPublishedColleges } from "@/lib/college-service";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import CollegeFilters from "./CollegeFilters";
@@ -10,70 +10,8 @@ export const metadata: Metadata = {
     "Browse 1000+ verified colleges across India. Filter by location, stream, and fees.",
 };
 
-async function getPublishedColleges() {
-  try {
-    // Try EAV cell-based fetching first
-    const cols = await (prisma as any).colColumn.findMany({
-      where: {
-        name: {
-          in: ["Name", "Status", "Featured", "Location", "State", "Cover Image", "Description", "Types"],
-        },
-      },
-      select: { id: true, name: true },
-    });
-    const colId = Object.fromEntries(cols.map((c: any) => [c.name, c.id]));
-
-    const colleges = await prisma.college.findMany({
-      include: {
-        cells: {
-          where: { columnId: { in: Object.values(colId).filter(Boolean) } },
-          select: { columnId: true, value: true },
-        },
-      } as any,
-      orderBy: [{ rowOrder: "asc" } as any, { createdAt: "desc" }],
-    });
-
-    type CellVal =
-      | string | boolean
-      | { id?: string; label?: string; url?: string }
-      | Array<{ label?: string }>
-      | null;
-    const cell = (cells: { columnId: number; value: unknown }[], name: string): CellVal =>
-      (cells.find((c) => c.columnId === colId[name])?.value as CellVal) ?? null;
-
-    return colleges
-      .filter((col: any) => {
-        if (!colId["Status"]) return true;
-        const v = cell(col.cells, "Status");
-        return v !== null && typeof v === "object" && !Array.isArray(v) && (v as any).id === "published";
-      })
-      .map((col: any) => {
-        const coverVal = cell(col.cells, "Cover Image");
-        const stateVal = cell(col.cells, "State");
-        const typesVal = cell(col.cells, "Types");
-        return {
-          id: col.id,
-          name: (cell(col.cells, "Name") as string) ?? "",
-          location: (cell(col.cells, "Location") as string) ?? "",
-          state: stateVal && typeof stateVal === "object" && !Array.isArray(stateVal)
-            ? ((stateVal as { label?: string }).label ?? "") : "",
-          featured: cell(col.cells, "Featured") === true,
-          coverImage: coverVal && typeof coverVal === "object" && !Array.isArray(coverVal)
-            ? ((coverVal as { url?: string }).url ?? "") : "",
-          description: (cell(col.cells, "Description") as string) ?? "",
-          types: Array.isArray(typesVal)
-            ? (typesVal as { label?: string }[]).map((t) => t.label ?? "").filter(Boolean) : [],
-        };
-      })
-      .sort((a, b) => Number(b.featured) - Number(a.featured));
-  } catch {
-    // EAV tables or direct columns unavailable — return empty
-    return [];
-  }
-}
-
 export default async function CollegesPage() {
-  const colleges = await getPublishedColleges();
+  const { colleges } = await getPublishedColleges({ limit: 200 });
 
   return (
     <div

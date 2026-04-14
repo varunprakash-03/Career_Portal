@@ -11,6 +11,14 @@ type College = {
   coverImage: string;
   description: string;
   types: string[];
+  established: number | null;
+  approvals: string[];
+  amenities: string[];
+  avgPackage: number | null;
+  highestPackage: number | null;
+  placementPct: number | null;
+  streams: { name: string; feeMin: number; feeMax: number }[];
+  rankings: { body: string; rank: string; year: number | null }[];
 };
 
 const streamOptions = [
