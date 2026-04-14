@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getPublishedColleges } from "@/lib/college-service";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -10,9 +11,66 @@ export const metadata: Metadata = {
     "Browse 1000+ verified colleges across India. Filter by location, stream, and fees.",
 };
 
-export default async function CollegesPage() {
+async function CollegeList() {
   const { colleges } = await getPublishedColleges({ limit: 200 });
+  return <CollegeFilters colleges={colleges} />;
+}
 
+function CollegeListSkeleton() {
+  return (
+    <section style={{ padding: "0 24px 96px", maxWidth: 1280, margin: "0 auto" }}>
+      <div style={{ display: "flex", gap: 28 }}>
+        {/* Sidebar skeleton */}
+        <div
+          className="filter-sidebar-desktop"
+          style={{
+            width: 260,
+            flexShrink: 0,
+            background: "#fff",
+            border: "1px solid #f0f0f0",
+            borderRadius: 16,
+            padding: "20px 18px",
+          }}
+        >
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} style={{ marginBottom: 24 }}>
+              <div className="skeleton" style={{ width: "60%", height: 14, borderRadius: 6, marginBottom: 12 }} />
+              <div className="skeleton" style={{ width: "100%", height: 10, borderRadius: 4, marginBottom: 8 }} />
+              <div className="skeleton" style={{ width: "85%", height: 10, borderRadius: 4, marginBottom: 8 }} />
+              <div className="skeleton" style={{ width: "70%", height: 10, borderRadius: 4 }} />
+            </div>
+          ))}
+        </div>
+        {/* Grid skeleton */}
+        <div style={{ flex: 1 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+              gap: 20,
+            }}
+          >
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} style={{ borderRadius: 16, overflow: "hidden", border: "1px solid #f0f0f0" }}>
+                <div className="skeleton" style={{ width: "100%", paddingTop: "50%" }} />
+                <div style={{ padding: "14px 16px 16px" }}>
+                  <div className="skeleton" style={{ width: "75%", height: 14, borderRadius: 6, marginBottom: 8 }} />
+                  <div className="skeleton" style={{ width: "50%", height: 10, borderRadius: 4, marginBottom: 12 }} />
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <div className="skeleton" style={{ width: 70, height: 22, borderRadius: 20 }} />
+                    <div className="skeleton" style={{ width: 55, height: 22, borderRadius: 20 }} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function CollegesPage() {
   return (
     <div
       style={{
@@ -59,12 +117,14 @@ export default async function CollegesPage() {
             Top Colleges in India
           </h1>
           <p style={{ color: "#71717a", fontSize: 15, marginBottom: 32 }}>
-            Browse {colleges.length} verified colleges across India
+            Browse verified colleges across India
           </p>
         </section>
 
-        {/* Filters + Grid */}
-        <CollegeFilters colleges={colleges} />
+        {/* Filters + Grid with Suspense */}
+        <Suspense fallback={<CollegeListSkeleton />}>
+          <CollegeList />
+        </Suspense>
       </div>
 
       <Footer />

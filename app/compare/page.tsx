@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Link from "next/link";
+import Image from "next/image";
 
 type CollegeBasic = {
   id: number;
@@ -21,8 +22,14 @@ type CollegeBasic = {
 };
 
 function formatLPA(val: number | null): string {
-  if (!val) return "—";
-  return `₹${(val / 100000).toFixed(1)} LPA`;
+  if (!val) return "\u2014";
+  return `\u20B9${(val / 100000).toFixed(1)} LPA`;
+}
+
+function getBestValue(values: (number | null)[], mode: "high" | "low"): number | null {
+  const valid = values.filter((v): v is number => v != null);
+  if (valid.length === 0) return null;
+  return mode === "high" ? Math.max(...valid) : Math.min(...valid);
 }
 
 export default function ComparePage() {
@@ -34,7 +41,6 @@ export default function ComparePage() {
 
   const fetchStreamsForColleges = useCallback(async (colleges: CollegeBasic[]) => {
     if (colleges.length === 0) return;
-
     try {
       const ids = colleges.map((c) => c.id).join(",");
       const res = await fetch(`/api/public/colleges/compare?ids=${ids}`);
@@ -46,23 +52,14 @@ export default function ComparePage() {
         prev.map((college) => {
           const compareItem = compareData.find((item) => item.id === college.id);
           if (!compareItem) return college;
-          return {
-            ...college,
-            streams: compareItem.streams || [],
-            rankings: compareItem.rankings || [],
-          };
+          return { ...college, streams: compareItem.streams || [], rankings: compareItem.rankings || [] };
         }),
       );
-
       setSelected((prev) =>
         prev.map((college) => {
           const compareItem = compareData.find((item) => item.id === college.id);
           if (!compareItem) return college;
-          return {
-            ...college,
-            streams: compareItem.streams || [],
-            rankings: compareItem.rankings || [],
-          };
+          return { ...college, streams: compareItem.streams || [], rankings: compareItem.rankings || [] };
         }),
       );
     } catch (error) {
@@ -75,35 +72,27 @@ export default function ComparePage() {
       const res = await fetch("/api/public/colleges?limit=200");
       if (!res.ok) return;
       const data = await res.json();
-      const colleges: CollegeBasic[] = (data.colleges || []).map(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (c: any) => ({
-          id: c.id,
-          name: c.name || "",
-          location: c.location || "",
-          state: c.state || "",
-          types: c.types || [],
-          coverImage: c.coverImage || "",
-          avgPackage: c.avgPackage,
-          highestPackage: c.highestPackage,
-          placementPct: c.placementPct,
-          approvals: c.approvals || [],
-          established: c.established,
-          streams: [], // Will be populated when selected
-          rankings: [], // Will be populated when selected
-        }),
-      );
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const colleges: CollegeBasic[] = (data.colleges || []).map((c: any) => ({
+        id: c.id,
+        name: c.name || "",
+        location: c.location || "",
+        state: c.state || "",
+        types: c.types || [],
+        coverImage: c.coverImage || "",
+        avgPackage: c.avgPackage,
+        highestPackage: c.highestPackage,
+        placementPct: c.placementPct,
+        approvals: c.approvals || [],
+        established: c.established,
+        streams: [],
+        rankings: [],
+      }));
       setAllColleges(colleges);
 
-      // Auto-select from URL params
       const params = new URLSearchParams(window.location.search);
-      const ids = params
-        .get("colleges")
-        ?.split(",")
-        .map(Number)
-        .filter(Boolean);
+      const ids = params.get("colleges")?.split(",").map(Number).filter(Boolean);
       if (ids?.length) {
-        // For auto-selected colleges, fetch their streams
         const selectedColleges = colleges.filter((c) => ids.includes(c.id));
         await fetchStreamsForColleges(selectedColleges);
         setSelected(selectedColleges);
@@ -125,8 +114,6 @@ export default function ComparePage() {
     setSelected((prev) => [...prev, college]);
     setShowPicker(false);
     setSearch("");
-
-    // Fetch streams for the newly selected college
     await fetchStreamsForColleges([college]);
   };
 
@@ -143,27 +130,71 @@ export default function ComparePage() {
 
   const compareFields: {
     label: string;
+    icon: React.ReactNode;
     render: (c: CollegeBasic) => string;
+    highlight?: "high" | "low";
+    getValue?: (c: CollegeBasic) => number | null;
   }[] = [
-    { label: "Location", render: (c) => [c.location, c.state].filter(Boolean).join(", ") || "—" },
-    { label: "Established", render: (c) => c.established ? String(c.established) : "—" },
-    { label: "Type", render: (c) => c.types.join(", ") || "—" },
-    { label: "Approvals", render: (c) => c.approvals.join(", ") || "—" },
-    { label: "Avg Package", render: (c) => formatLPA(c.avgPackage) },
-    { label: "Highest Package", render: (c) => formatLPA(c.highestPackage) },
-    { label: "Placement %", render: (c) => c.placementPct ? `${c.placementPct}%` : "—" },
+    {
+      label: "Location",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>,
+      render: (c) => [c.location, c.state].filter(Boolean).join(", ") || "\u2014",
+    },
+    {
+      label: "Established",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>,
+      render: (c) => c.established ? String(c.established) : "\u2014",
+    },
+    {
+      label: "Type",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 9 3 12 0v-5" /></svg>,
+      render: (c) => c.types.join(", ") || "\u2014",
+    },
+    {
+      label: "Approvals",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>,
+      render: (c) => c.approvals.join(", ") || "\u2014",
+    },
+    {
+      label: "Avg Package",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>,
+      render: (c) => formatLPA(c.avgPackage),
+      highlight: "high",
+      getValue: (c) => c.avgPackage,
+    },
+    {
+      label: "Highest Package",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></svg>,
+      render: (c) => formatLPA(c.highestPackage),
+      highlight: "high",
+      getValue: (c) => c.highestPackage,
+    },
+    {
+      label: "Placement %",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
+      render: (c) => c.placementPct ? `${c.placementPct}%` : "\u2014",
+      highlight: "high",
+      getValue: (c) => c.placementPct,
+    },
     {
       label: "Fee Range",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>,
       render: (c) => {
-        if (c.streams.length === 0) return "—";
+        if (c.streams.length === 0) return "\u2014";
         const min = Math.min(...c.streams.map((s) => s.feeMin));
         const max = Math.max(...c.streams.map((s) => s.feeMax));
-        return `₹${(min / 100000).toFixed(1)}L – ₹${(max / 100000).toFixed(1)}L`;
+        return `\u20B9${(min / 100000).toFixed(1)}L \u2013 \u20B9${(max / 100000).toFixed(1)}L`;
       },
     },
     {
       label: "Courses",
-      render: (c) => c.streams.length > 0 ? c.streams.map((s) => s.name).join(", ") : "—",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>,
+      render: (c) => c.streams.length > 0 ? c.streams.map((s) => s.name).join(", ") : "\u2014",
+    },
+    {
+      label: "Rankings",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>,
+      render: (c) => c.rankings.length > 0 ? c.rankings.map((r) => `${r.body} #${r.rank}`).join(", ") : "\u2014",
     },
   ];
 
@@ -177,52 +208,53 @@ export default function ComparePage() {
     >
       <Navbar />
 
-      <div
-        style={{
-          paddingTop: 64,
-          maxWidth: 1280,
-          margin: "0 auto",
-          padding: "104px 24px 96px",
-        }}
-      >
+      <div style={{ paddingTop: 64, maxWidth: 1280, margin: "0 auto", padding: "104px 24px 96px" }}>
         {/* Header */}
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            color: "#FF6B35",
-            fontSize: 12,
-            fontWeight: 600,
-            textTransform: "uppercase",
-            letterSpacing: "1.5px",
-            marginBottom: 8,
-          }}
-        >
-          ✦ COMPARE
-        </span>
-        <h1
-          style={{
-            fontSize: "clamp(1.75rem, 4vw, 2.5rem)",
-            fontWeight: 800,
-            color: "#18181b",
-            letterSpacing: "-1px",
-            marginBottom: 8,
-          }}
-        >
-          Compare Colleges
-        </h1>
-        <p style={{ color: "#71717a", fontSize: 15, marginBottom: 32 }}>
-          Add up to 3 colleges to compare side by side
-        </p>
+        <div style={{ textAlign: "center", marginBottom: 40 }}>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              color: "#FF6B35",
+              fontSize: 12,
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "1.5px",
+              marginBottom: 8,
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
+            </svg>
+            COMPARE
+          </span>
+          <h1
+            style={{
+              fontSize: "clamp(1.75rem, 4vw, 2.5rem)",
+              fontWeight: 800,
+              color: "#18181b",
+              letterSpacing: "-1px",
+              marginBottom: 8,
+            }}
+          >
+            Compare Colleges
+          </h1>
+          <p style={{ color: "#71717a", fontSize: 15, maxWidth: 480, margin: "0 auto" }}>
+            Add up to 3 colleges to compare side by side on fees, placements, rankings, and more.
+          </p>
+        </div>
 
-        {/* College Selector */}
+        {/* College Selector Cards */}
         <div
+          className="compare-selector"
           style={{
             display: "flex",
             gap: 16,
             marginBottom: 40,
             flexWrap: "wrap",
+            justifyContent: "center",
           }}
         >
           {selected.map((college) => (
@@ -230,31 +262,44 @@ export default function ComparePage() {
               key={college.id}
               style={{
                 background: "#fff",
-                border: "1px solid #e4e4e7",
-                borderRadius: 14,
-                padding: "14px 18px",
+                border: "2px solid #FF6B35",
+                borderRadius: 16,
+                padding: "16px 18px",
                 display: "flex",
                 alignItems: "center",
                 gap: 12,
-                minWidth: 200,
+                minWidth: 220,
+                maxWidth: 300,
+                flex: "1 1 220px",
+                position: "relative",
+                boxShadow: "0 4px 16px rgba(255,107,53,0.1)",
               }}
             >
+              {/* Cover image thumbnail */}
               <div
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  background: "linear-gradient(135deg, #7c3aed, #FF6B35)",
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  overflow: "hidden",
+                  background: "linear-gradient(135deg, #FF6B35, #FF8F65)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#fff",
-                  fontSize: 14,
-                  fontWeight: 700,
                   flexShrink: 0,
                 }}
               >
-                {college.name.charAt(0)}
+                {college.coverImage ? (
+                  <img
+                    src={college.coverImage}
+                    alt=""
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                ) : (
+                  <span style={{ color: "#fff", fontSize: 16, fontWeight: 700 }}>
+                    {college.name.charAt(0)}
+                  </span>
+                )}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
@@ -269,67 +314,83 @@ export default function ComparePage() {
                 >
                   {college.name}
                 </div>
-                <div style={{ fontSize: 11, color: "#a1a1aa" }}>
-                  {college.location}
+                <div style={{ fontSize: 11, color: "#a1a1aa", marginTop: 2 }}>
+                  {[college.location, college.state].filter(Boolean).join(", ")}
                 </div>
               </div>
               <button
                 onClick={() => removeCollege(college.id)}
                 style={{
-                  background: "none",
-                  border: "none",
+                  position: "absolute",
+                  top: -8,
+                  right: -8,
+                  width: 24,
+                  height: 24,
+                  borderRadius: "50%",
+                  background: "#ef4444",
+                  border: "2px solid #fff",
                   cursor: "pointer",
-                  color: "#a1a1aa",
-                  padding: 4,
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
                 }}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </div>
           ))}
 
           {selected.length < 3 && (
-            <div style={{ position: "relative" }}>
+            <div style={{ position: "relative", flex: "1 1 220px", maxWidth: 300, minWidth: 220 }}>
               <button
                 onClick={() => setShowPicker(!showPicker)}
                 style={{
+                  width: "100%",
                   background: "#fafafa",
-                  border: "2px dashed #e4e4e7",
-                  borderRadius: 14,
-                  padding: "14px 24px",
+                  border: "2px dashed #d4d4d8",
+                  borderRadius: 16,
+                  padding: "20px 24px",
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
+                  gap: 10,
                   cursor: "pointer",
                   color: "#71717a",
                   fontSize: 13,
                   fontWeight: 500,
-                  minWidth: 200,
                   justifyContent: "center",
                   transition: "all 0.2s ease",
+                  minHeight: 78,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "#FF6B35";
+                  e.currentTarget.style.background = "#FFF5F0";
+                  e.currentTarget.style.color = "#FF6B35";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "#d4d4d8";
+                  e.currentTarget.style.background = "#fafafa";
+                  e.currentTarget.style.color = "#71717a";
                 }}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: "50%",
+                    border: "2px dashed currentColor",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </div>
                 Add College
               </button>
 
@@ -359,12 +420,14 @@ export default function ComparePage() {
                       autoFocus
                       style={{
                         width: "100%",
-                        border: "1px solid #e4e4e7",
+                        border: "1.5px solid #e4e4e7",
                         borderRadius: 10,
                         padding: "10px 14px",
                         fontSize: 13,
                         outline: "none",
                       }}
+                      onFocus={(e) => { e.target.style.borderColor = "#FF6B35"; }}
+                      onBlur={(e) => { e.target.style.borderColor = "#e4e4e7"; }}
                     />
                   </div>
                   <div style={{ maxHeight: 280, overflowY: "auto" }}>
@@ -390,7 +453,7 @@ export default function ComparePage() {
                             borderBottom: "1px solid #f9f9f9",
                             transition: "background 0.15s",
                           }}
-                          onMouseEnter={(e) => (e.currentTarget.style.background = "#fafafa")}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = "#FFF5F0")}
                           onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
                         >
                           <div
@@ -398,17 +461,22 @@ export default function ComparePage() {
                               width: 32,
                               height: 32,
                               borderRadius: 8,
-                              background: "#ede9fe",
+                              background: college.coverImage ? "transparent" : "#FFF5F0",
+                              overflow: "hidden",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
-                              color: "#7c3aed",
+                              color: "#FF6B35",
                               fontSize: 12,
                               fontWeight: 700,
                               flexShrink: 0,
                             }}
                           >
-                            {college.name.charAt(0)}
+                            {college.coverImage ? (
+                              <img src={college.coverImage} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            ) : (
+                              college.name.charAt(0)
+                            )}
                           </div>
                           <div>
                             <div style={{ fontSize: 13, fontWeight: 500, color: "#18181b" }}>
@@ -430,122 +498,232 @@ export default function ComparePage() {
 
         {/* Comparison Table */}
         {selected.length >= 2 ? (
-          <div
-            style={{
-              border: "1px solid #e4e4e7",
-              borderRadius: 16,
-              overflow: "hidden",
-            }}
-          >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "#fafafa" }}>
-                  <th
+          <div className="compare-table-wrap" style={{ borderRadius: 18, overflow: "hidden", border: "1px solid #e4e4e7" }}>
+            {/* College header row with images */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: `180px repeat(${selected.length}, 1fr)`,
+                background: "linear-gradient(135deg, #0B0B1A, #1a0a2e)",
+              }}
+            >
+              <div style={{ padding: "20px 20px", display: "flex", alignItems: "center" }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>Compare</span>
+              </div>
+              {selected.map((c) => (
+                <div key={c.id} style={{ padding: "20px 16px", textAlign: "center" }}>
+                  <div
                     style={{
-                      padding: "16px 20px",
-                      textAlign: "left",
-                      fontWeight: 600,
-                      fontSize: 13,
-                      color: "#71717a",
-                      borderBottom: "1px solid #e4e4e7",
-                      width: 160,
+                      width: 52,
+                      height: 52,
+                      borderRadius: 14,
+                      overflow: "hidden",
+                      margin: "0 auto 10px",
+                      border: "2px solid rgba(255,255,255,0.15)",
+                      background: "linear-gradient(135deg, #FF6B35, #FF8F65)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
                     }}
                   >
-                    Feature
-                  </th>
-                  {selected.map((c) => (
-                    <th
-                      key={c.id}
-                      style={{
-                        padding: "16px 20px",
-                        textAlign: "left",
-                        borderBottom: "1px solid #e4e4e7",
-                      }}
-                    >
-                      <Link
-                        href={`/colleges/${c.id}`}
-                        style={{
-                          fontSize: 14,
-                          fontWeight: 600,
-                          color: "#18181b",
-                          textDecoration: "none",
-                        }}
-                      >
-                        {c.name}
-                      </Link>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+                    {c.coverImage ? (
+                      <img src={c.coverImage} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <span style={{ color: "#fff", fontSize: 18, fontWeight: 700 }}>{c.name.charAt(0)}</span>
+                    )}
+                  </div>
+                  <Link
+                    href={`/colleges/${c.id}`}
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 700,
+                      color: "#fff",
+                      textDecoration: "none",
+                      display: "block",
+                      marginBottom: 4,
+                    }}
+                  >
+                    {c.name}
+                  </Link>
+                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)" }}>
+                    {[c.location, c.state].filter(Boolean).join(", ")}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Data rows */}
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <tbody>
-                {compareFields.map((field) => (
-                  <tr key={field.label}>
-                    <td
+                {compareFields.map((field, idx) => {
+                  const bestVal = field.highlight && field.getValue
+                    ? getBestValue(selected.map((c) => field.getValue!(c)), field.highlight)
+                    : null;
+
+                  return (
+                    <tr
+                      key={field.label}
                       style={{
-                        padding: "14px 20px",
-                        fontSize: 13,
-                        fontWeight: 500,
-                        color: "#71717a",
-                        borderBottom: "1px solid #f4f4f5",
-                        background: "#fafafa",
+                        background: idx % 2 === 0 ? "#fff" : "#fafafa",
+                        transition: "background 0.15s",
                       }}
                     >
-                      {field.label}
-                    </td>
-                    {selected.map((c) => (
                       <td
-                        key={c.id}
                         style={{
                           padding: "14px 20px",
                           fontSize: 13,
-                          color: "#18181b",
+                          fontWeight: 500,
+                          color: "#71717a",
                           borderBottom: "1px solid #f4f4f5",
+                          width: 180,
+                          whiteSpace: "nowrap",
                         }}
                       >
-                        {field.render(c)}
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                          <span style={{ color: "#FF6B35", display: "flex", alignItems: "center" }}>
+                            {field.icon}
+                          </span>
+                          {field.label}
+                        </span>
                       </td>
-                    ))}
-                  </tr>
-                ))}
+                      {selected.map((c) => {
+                        const val = field.render(c);
+                        const isBest =
+                          bestVal != null && field.getValue && field.getValue(c) === bestVal;
+
+                        return (
+                          <td
+                            key={c.id}
+                            style={{
+                              padding: "14px 20px",
+                              fontSize: 13,
+                              color: isBest ? "#059669" : "#18181b",
+                              fontWeight: isBest ? 700 : 400,
+                              borderBottom: "1px solid #f4f4f5",
+                              position: "relative",
+                            }}
+                          >
+                            {isBest && (
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 3,
+                                  background: "#d1fae5",
+                                  color: "#059669",
+                                  fontSize: 9,
+                                  fontWeight: 700,
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  marginRight: 6,
+                                  textTransform: "uppercase",
+                                  letterSpacing: "0.3px",
+                                }}
+                              >
+                                Best
+                              </span>
+                            )}
+                            {val}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
+
+            {/* Action row */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: `180px repeat(${selected.length}, 1fr)`,
+                borderTop: "1px solid #e4e4e7",
+                background: "#fafafa",
+              }}
+            >
+              <div style={{ padding: "16px 20px" }} />
+              {selected.map((c) => (
+                <div key={c.id} style={{ padding: "16px 20px", textAlign: "center" }}>
+                  <Link
+                    href={`/colleges/${c.id}`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      background: "linear-gradient(135deg, #FF6B35, #FF8F65)",
+                      color: "#fff",
+                      padding: "9px 20px",
+                      borderRadius: 999,
+                      fontWeight: 600,
+                      fontSize: 12,
+                      textDecoration: "none",
+                      boxShadow: "0 2px 8px rgba(255,107,53,0.25)",
+                      transition: "all 0.2s ease",
+                    }}
+                  >
+                    View Details
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+                    </svg>
+                  </Link>
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div
             style={{
               textAlign: "center",
-              padding: "60px 24px",
-              border: "1.5px dashed #e4e4e7",
-              borderRadius: 20,
+              padding: "80px 24px",
+              border: "2px dashed #e4e4e7",
+              borderRadius: 24,
+              background: "#fafafa",
             }}
           >
-            <svg
-              width="40"
-              height="40"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#d4d4d8"
-              strokeWidth="1.5"
-              style={{ marginBottom: 16 }}
-            >
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-            </svg>
-            <p
+            <div
               style={{
-                fontSize: 15,
-                fontWeight: 500,
-                color: "#71717a",
-                marginBottom: 4,
+                width: 72,
+                height: 72,
+                borderRadius: "50%",
+                background: "#FFF5F0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                margin: "0 auto 20px",
               }}
             >
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FF6B35" strokeWidth="1.5">
+                <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
+              </svg>
+            </div>
+            <p style={{ fontSize: 17, fontWeight: 600, color: "#18181b", marginBottom: 6 }}>
               Add at least 2 colleges to compare
             </p>
-            <p style={{ fontSize: 13, color: "#a1a1aa" }}>
+            <p style={{ fontSize: 13, color: "#a1a1aa", marginBottom: 20 }}>
               Click &ldquo;Add College&rdquo; above to get started
             </p>
+            <Link
+              href="/colleges"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                background: "#18181b",
+                color: "#fff",
+                padding: "11px 24px",
+                borderRadius: 999,
+                fontWeight: 600,
+                fontSize: 13,
+                textDecoration: "none",
+              }}
+            >
+              Browse Colleges
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+              </svg>
+            </Link>
           </div>
         )}
       </div>

@@ -288,6 +288,38 @@ select option {
   color: #18181b;
 }
 
+/* ── Chatbot ─────────────────────────────── */
+
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+}
+
+.typing-dot {
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+
+.chatbot-fab:hover {
+  transform: scale(1.08);
+  box-shadow: 0 8px 32px rgba(255,107,53,0.55) !important;
+}
+
+/* ── Guidance Modal responsive ───────────── */
+
+@media (max-width: 540px) {
+  .guidance-modal-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ── Compare table responsive ────────────── */
+
+@media (max-width: 640px) {
+  .compare-table-wrap table {
+    min-width: 600px;
+  }
+}
+
 /* ── Responsive ───────────────────────────── */
 
 @media (max-width: 768px) {
@@ -313,6 +345,42 @@ select option {
   .footer-grid {
     grid-template-columns: 1fr !important;
   }
+  /* Colleges sidebar filters */
+  .filter-sidebar-desktop {
+    display: none !important;
+  }
+  .filter-mobile-toggle {
+    display: flex !important;
+  }
+  .colleges-layout {
+    flex-direction: column !important;
+  }
+  /* Chatbot responsive */
+  .chatbot-window {
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+    bottom: 90px !important;
+    max-height: 460px !important;
+  }
+  .chatbot-fab {
+    bottom: 18px !important;
+    right: 18px !important;
+    width: 52px !important;
+    height: 52px !important;
+  }
+  /* Compare responsive */
+  .compare-table-wrap {
+    overflow-x: auto !important;
+    scroll-behavior: smooth;
+  }
+  .compare-selector {
+    flex-direction: column !important;
+  }
+  /* Enquiry & Guidance form grids */
+  #apply form > div[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 @media (min-width: 769px) {
@@ -330,5 +398,15 @@ select option {
   }
   .hero-grid {
     grid-template-columns: 1fr !important;
+  }
+  /* Hide sidebar on tablets, show mobile toggle */
+  .filter-sidebar-desktop {
+    display: none !important;
+  }
+  .filter-mobile-toggle {
+    display: flex !important;
+  }
+  .colleges-layout {
+    flex-direction: column !important;
   }
 }
